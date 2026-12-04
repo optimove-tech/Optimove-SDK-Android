@@ -23,6 +23,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -205,6 +206,10 @@ public class OptimoveEmbeddedMessaging {
         return config;
     }
 
+    static String buildGetUrl(String baseUrl, String encodedCustomerId, TimeZone timeZone, long nowMillis) {
+        return baseUrl + "&customerId=" + encodedCustomerId;
+    }
+
     class GetEmbeddedMessagesRunnable extends EmbeddedMessagesRunnableBase implements Runnable {
         private final EmbeddedMessagesGetHandler callback;
         private final String customerId;
@@ -227,10 +232,11 @@ public class OptimoveEmbeddedMessaging {
             EmbeddedMessagingResult result = new EmbeddedMessagingResult(ResultType.ERROR, null);
             try {
                 String encodedCustomerId = URLEncoder.encode(this.customerId, "UTF-8");
-                String url = String.format(
-                        "%s&customerId=%s",
+                String url = buildGetUrl(
                         super.getBaseUrl("embedded-messages/get"),
-                        encodedCustomerId);
+                        encodedCustomerId,
+                        TimeZone.getDefault(),
+                        System.currentTimeMillis());
                 JSONArray postBody = new JSONArray();
                 for (ContainerRequestOptions cm : requestBody) {
                     postBody.put(cm.toJSONObject());
