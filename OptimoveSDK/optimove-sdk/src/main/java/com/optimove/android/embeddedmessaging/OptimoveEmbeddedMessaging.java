@@ -207,7 +207,8 @@ public class OptimoveEmbeddedMessaging {
     }
 
     static String buildGetUrl(String baseUrl, String encodedCustomerId, TimeZone timeZone, long nowMillis) {
-        return baseUrl + "&customerId=" + encodedCustomerId;
+        int localTimeMinutes = timeZone.getOffset(nowMillis) / 60000;
+        return String.format("%s&customerId=%s&LocalTime=%s", baseUrl, encodedCustomerId, String.valueOf(localTimeMinutes));
     }
 
     class GetEmbeddedMessagesRunnable extends EmbeddedMessagesRunnableBase implements Runnable {
