@@ -361,6 +361,13 @@ abstract class BaseMessageView extends WebViewClient {
     @Override
     public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
         handler.cancel();
+
+        // The main frame is the renderer page, so it is under the renderer's address and still closes.
+        if (!shouldCloseOnLoadError(false, error.getUrl())) {
+            Optimobile.log(TAG, "Content resource SSL error ignored: " + error.getPrimaryError() + " " + error.getUrl());
+            return;
+        }
+
         handleViewError();
     }
 
@@ -394,7 +401,30 @@ abstract class BaseMessageView extends WebViewClient {
     @Override
     @RequiresApi(Build.VERSION_CODES.M)
     public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError rerr) {
-        onReceivedError(view, rerr.getErrorCode(), rerr.getDescription().toString(), req.getUrl().toString());
+        String url = req.getUrl().toString();
+
+        // Called for every resource the page loads. A failed image, font etc. leaves the message on screen with that
+        // piece missing; only the renderer itself failing to load closes it.
+        if (!shouldCloseOnLoadError(req.isForMainFrame(), url)) {
+            Optimobile.log(TAG, "Content resource error ignored: " + rerr.getErrorCode() + ". " + rerr.getDescription() + " " + url);
+            return;
+        }
+
+        onReceivedError(view, rerr.getErrorCode(), rerr.getDescription().toString(), url);
+    }
+
+    private boolean shouldCloseOnLoadError(boolean isMainFrame, @Nullable String url) {
+        if (isMainFrame) {
+            return true;
+        }
+
+        try {
+            String iarBaseUrl = Optimobile.urlForService(UrlBuilder.Service.IAR, "");
+            return url == null || url.startsWith(iarBaseUrl);
+        } catch (Optimobile.PartialInitialisationException e) {
+            // Renderer address unknown: keep the old behaviour and close
+            return true;
+        }
     }
 
     @JavascriptInterface
