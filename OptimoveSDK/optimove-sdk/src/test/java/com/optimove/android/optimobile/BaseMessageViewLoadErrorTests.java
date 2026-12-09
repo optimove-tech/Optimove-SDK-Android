@@ -74,7 +74,8 @@ public class BaseMessageViewLoadErrorTests {
 
     @Test
     public void ab_308529_ac_3_mainFrameFailureCloses() {
-        messageView.onReceivedError(webView, request(RENDERER_BASE_URL + "/", true), error(-6, "net::ERR_CONNECTION_REFUSED"));
+        // A host outside the renderer's address, so only the main-frame rule can close it (e.g. after a redirect)
+        messageView.onReceivedError(webView, request("https://other.example/", true), error(-6, "net::ERR_CONNECTION_REFUSED"));
 
         Assert.assertEquals(1, messageView.viewErrors);
     }
@@ -102,6 +103,17 @@ public class BaseMessageViewLoadErrorTests {
 
         messageView.onReceivedError(webView, request(BROKEN_IMAGE_URL, false), error(ERROR_UNKNOWN, ORB_BLOCKED));
 
+        Assert.assertEquals(1, messageView.viewErrors);
+    }
+
+    @Test
+    public void ab_308529_ac_5_unknownRendererAddressSslErrorCloses() {
+        Optimobile.urlBuilder = null;
+        SslErrorHandler handler = mock(SslErrorHandler.class);
+
+        messageView.onReceivedSslError(webView, handler, sslError(BROKEN_IMAGE_URL));
+
+        verify(handler).cancel();
         Assert.assertEquals(1, messageView.viewErrors);
     }
 
