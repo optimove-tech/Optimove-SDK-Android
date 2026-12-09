@@ -413,6 +413,8 @@ abstract class BaseMessageView extends WebViewClient {
         onReceivedError(view, rerr.getErrorCode(), rerr.getDescription().toString(), url);
     }
 
+    // Main frame alone is not enough: the renderer's own JS/CSS load as sub-resources from the IAR host. If one of
+    // them fails, the page loads but the renderer never starts, and with no load timeout an empty dialog would stay.
     private boolean shouldCloseOnLoadError(boolean isMainFrame, @Nullable String url) {
         if (isMainFrame) {
             return true;
