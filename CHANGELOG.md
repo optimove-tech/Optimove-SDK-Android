@@ -1,5 +1,9 @@
 # Changelog
 
+## 7.22.1
+
+- Fix: an in-app or overlay message whose image (or other resource such as a font) failed to load closed a moment after appearing and came back: in-app messages on every screen change, app open and sync, overlay messages on every app launch. The message now stays on screen with that resource missing, as on iOS, and an overlay no longer reports `OverlayMessagingCloseReason.ERROR` for it. A message still closes when the in-app renderer itself can't load (its page or its own files).
+
 ## 7.22.0
 
 - Add `OptimoveOverlayMessaging.getInstance().setClosedListener(listener)`: an observer called when an overlay message leaves the screen. `OverlayMessagingClosedListener.onClosed(message, info)` fires once for every presented message, including when presentation fails. `info.getReason()` is an `OverlayMessagingCloseReason`: `ACTIONED` (the user interacted with the message, e.g. tapped an action button), `DISMISSED` (closed without interacting: close button, backdrop tap, back) or `ERROR`. `hide()` is not a close, and messages the interceptor defers or discards never fire. The listener runs on the main thread; exceptions it throws are caught and logged.
